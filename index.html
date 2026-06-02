@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Block Party! 🎉</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: linear-gradient(135deg, #ff9ff3 0%, #feca57 50%, #48dbfb 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Comic Sans MS', 'Chalkboard SE', cursive;
+      overflow: hidden;
+    }
+
+    h1 {
+      font-size: 2.8rem;
+      color: #fff;
+      text-shadow: 3px 3px 0 #e84393, 5px 5px 0 rgba(0,0,0,0.15);
+      margin-bottom: 12px;
+      letter-spacing: 2px;
+      animation: bounce 1.2s infinite alternate;
+    }
+
+    @keyframes bounce {
+      from { transform: translateY(0); }
+      to   { transform: translateY(-8px); }
+    }
+
+    #game-area {
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+    }
+
+    #board-wrapper {
+      background: rgba(255,255,255,0.35);
+      border-radius: 20px;
+      padding: 12px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+    }
+
+    canvas {
+      display: block;
+      border-radius: 12px;
+      border: 4px solid rgba(255,255,255,0.7);
+    }
+
+    #side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 140px;
+    }
+
+    .panel-box {
+      background: rgba(255,255,255,0.5);
+      border-radius: 16px;
+      padding: 12px 16px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    .panel-box h2 {
+      font-size: 1rem;
+      color: #764abc;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+    }
+
+    .panel-box .value {
+      font-size: 2rem;
+      color: #e84393;
+      font-weight: bold;
+    }
+
+    #next-canvas {
+      display: block;
+      margin: 8px auto 0;
+      border-radius: 8px;
+    }
+
+    #controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    button {
+      background: linear-gradient(145deg, #ff6b9d, #e84393);
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      width: 64px;
+      height: 64px;
+      font-size: 1.8rem;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #a3004f, 0 6px 10px rgba(0,0,0,0.2);
+      transition: transform 0.08s, box-shadow 0.08s;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #a3004f, 0 2px 6px rgba(0,0,0,0.15);
+    }
+
+    #btn-start {
+      border-radius: 32px;
+      width: 140px;
+      height: 52px;
+      font-size: 1.3rem;
+      background: linear-gradient(145deg, #54a0ff, #2e86de);
+      box-shadow: 0 5px 0 #1a5fa0, 0 6px 10px rgba(0,0,0,0.2);
+    }
+
+    #btn-start:active {
+      box-shadow: 0 1px 0 #1a5fa0, 0 2px 6px rgba(0,0,0,0.15);
+    }
+
+    #overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+
+    #overlay-box {
+      background: linear-gradient(135deg, #fff 60%, #ffeaa7);
+      border-radius: 28px;
+      padding: 36px 40px;
+      text-align: center;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+      animation: popIn 0.4s cubic-bezier(.175,.885,.32,1.275);
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.4); opacity: 0; }
+      to   { transform: scale(1);   opacity: 1; }
+    }
+
+    #overlay-box h2 {
+      font-size: 2.4rem;
+      color: #e84393;
+      margin-bottom: 8px;
+    }
+
+    #overlay-box p {
+      font-size: 1.3rem;
+      color: #555;
+      margin-bottom: 20px;
+    }
+
+    #overlay-box .big-score {
+      font-size: 3rem;
+      color: #2e86de;
+      font-weight: bold;
+      display: block;
+      margin-bottom: 20px;
+    }
+
+    #overlay-box button {
+      border-radius: 32px;
+      width: auto;
+      height: auto;
+      padding: 14px 32px;
+      font-size: 1.4rem;
+      background: linear-gradient(145deg, #1dd1a1, #10ac84);
+      box-shadow: 0 5px 0 #0a7a60;
+    }
+
+    .star-burst {
+      position: fixed;
+      pointer-events: none;
+      font-size: 2rem;
+      animation: starFly 1s ease-out forwards;
+      z-index: 20;
+    }
+
+    @keyframes starFly {
+      0%   { opacity: 1; transform: translate(0,0) scale(1); }
+      100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0.3); }
+    }
+  </style>
+</head>
+<body>
+
+<h1>🧱 Block Party! 🎉</h1>
+
+<div id="game-area">
+  <div id="board-wrapper">
+    <canvas id="board" width="240" height="480"></canvas>
+  </div>
+
+  <div id="side-panel">
+    <div class="panel-box">
+      <h2>⭐ Score</h2>
+      <div class="value" id="score-display">0</div>
+    </div>
+
+    <div class="panel-box">
+      <h2>🏆 Best</h2>
+      <div class="value" id="best-display">0</div>
+    </div>
+
+    <div class="panel-box">
+      <h2>Next</h2>
+      <canvas id="next-canvas" width="100" height="100"></canvas>
+    </div>
+
+    <div id="controls">
+      <div class="btn-row">
+        <button id="btn-rotate" title="Rotate">🔄</button>
+      </div>
+      <div class="btn-row">
+        <button id="btn-left"  title="Left">⬅️</button>
+        <button id="btn-down"  title="Down">⬇️</button>
+        <button id="btn-right" title="Right">➡️</button>
+      </div>
+      <div class="btn-row">
+        <button id="btn-start">▶ Play!</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="overlay">
+  <div id="overlay-box">
+    <h2>🧱 Block Party!</h2>
+    <p>Stack the blocks!<br>Clear rows to score! ⭐</p>
+    <button id="overlay-btn">🎮 Let's Play!</button>
+  </div>
+</div>
+
+<script>
+// ─── CONFIG ──────────────────────────────────────────────────────────────────
+const COLS = 10, ROWS = 20, CELL = 24;
+const TICK_MS = 700; // slower = easier for kids
+
+// Fun emoji faces on pieces
+const FACES = ['😄','😍','🤩','😜','😎','🥳','🐸'];
+
+// Each piece: shape rotations (4x4 grid bitmasks), color, emoji
+const PIECES = [
+  { // I
+    rotations: [
+      [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
+      [[0,0,1,0],[0,0,1,0],[0,0,1,0],[0,0,1,0]],
+    ],
+    color: '#ff6b6b', emoji: '😄'
+  },
+  { // O
+    rotations: [
+      [[0,1,1,0],[0,1,1,0],[0,0,0,0],[0,0,0,0]],
+    ],
+    color: '#feca57', emoji: '😍'
+  },
+  { // T
+    rotations: [
+      [[0,1,0,0],[1,1,1,0],[0,0,0,0],[0,0,0,0]],
+      [[0,1,0,0],[0,1,1,0],[0,1,0,0],[0,0,0,0]],
+      [[0,0,0,0],[1,1,1,0],[0,1,0,0],[0,0,0,0]],
+      [[0,1,0,0],[1,1,0,0],[0,1,0,0],[0,0,0,0]],
+    ],
+    color: '#a29bfe', emoji: '🤩'
+  },
+  { // S
+    rotations: [
+      [[0,1,1,0],[1,1,0,0],[0,0,0,0],[0,0,0,0]],
+      [[0,1,0,0],[0,1,1,0],[0,0,1,0],[0,0,0,0]],
+    ],
+    color: '#55efc4', emoji: '😜'
+  },
+  { // Z
+    rotations: [
+      [[1,1,0,0],[0,1,1,0],[0,0,0,0],[0,0,0,0]],
+      [[0,0,1,0],[0,1,1,0],[0,1,0,0],[0,0,0,0]],
+    ],
+    color: '#fd79a8', emoji: '😎'
+  },
+  { // J
+    rotations: [
+      [[1,0,0,0],[1,1,1,0],[0,0,0,0],[0,0,0,0]],
+      [[0,1,1,0],[0,1,0,0],[0,1,0,0],[0,0,0,0]],
+      [[0,0,0,0],[1,1,1,0],[0,0,1,0],[0,0,0,0]],
+      [[0,1,0,0],[0,1,0,0],[1,1,0,0],[0,0,0,0]],
+    ],
+    color: '#74b9ff', emoji: '🥳'
+  },
+  { // L
+    rotations: [
+      [[0,0,1,0],[1,1,1,0],[0,0,0,0],[0,0,0,0]],
+      [[0,1,0,0],[0,1,0,0],[0,1,1,0],[0,0,0,0]],
+      [[0,0,0,0],[1,1,1,0],[1,0,0,0],[0,0,0,0]],
+      [[1,1,0,0],[0,1,0,0],[0,1,0,0],[0,0,0,0]],
+    ],
+    color: '#fdcb6e', emoji: '🐸'
+  },
+];
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let board, current, next, score, best, gameRunning, tickTimer;
+const boardCanvas = document.getElementById('board');
+const bCtx = boardCanvas.getContext('2d');
+const nextCanvas = document.getElementById('next-canvas');
+const nCtx = nextCanvas.getContext('2d');
+const scoreEl = document.getElementById('score-display');
+const bestEl  = document.getElementById('best-display');
+const overlay = document.getElementById('overlay');
+const overlayBox = document.getElementById('overlay-box');
+
+best = parseInt(localStorage.getItem('blockPartyBest') || '0');
+bestEl.textContent = best;
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+function emptyBoard() {
+  return Array.from({length: ROWS}, () => Array(COLS).fill(null));
+}
+
+function randPiece() {
+  const p = PIECES[Math.floor(Math.random() * PIECES.length)];
+  return { type: p, rot: 0, x: Math.floor(COLS/2) - 2, y: 0 };
+}
+
+function getShape(piece) {
+  return piece.type.rotations[piece.rot % piece.type.rotations.length];
+}
+
+function collides(piece, dx=0, dy=0, rot=null) {
+  const shape = rot !== null
+    ? piece.type.rotations[rot % piece.type.rotations.length]
+    : getShape(piece);
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 4; c++) {
+      if (!shape[r][c]) continue;
+      const nx = piece.x + c + dx;
+      const ny = piece.y + r + dy;
+      if (nx < 0 || nx >= COLS || ny >= ROWS) return true;
+      if (ny >= 0 && board[ny][nx]) return true;
+    }
+  }
+  return false;
+}
+
+function lock() {
+  const shape = getShape(current);
+  for (let r = 0; r < 4; r++)
+    for (let c = 0; c < 4; c++)
+      if (shape[r][c]) {
+        const ny = current.y + r;
+        if (ny < 0) { endGame(); return; }
+        board[ny][current.x + c] = { color: current.type.color, emoji: current.type.emoji };
+      }
+  clearLines();
+  current = next;
+  next = randPiece();
+  if (collides(current)) { endGame(); return; }
+  drawNext();
+}
+
+function clearLines() {
+  let cleared = 0;
+  for (let r = ROWS - 1; r >= 0; r--) {
+    if (board[r].every(cell => cell !== null)) {
+      board.splice(r, 1);
+      board.unshift(Array(COLS).fill(null));
+      cleared++;
+      r++; // recheck same row index
+    }
+  }
+  if (cleared > 0) {
+    const pts = [0, 100, 300, 600, 1000][cleared] || 1000;
+    score += pts;
+    scoreEl.textContent = score;
+    if (score > best) { best = score; bestEl.textContent = best; localStorage.setItem('blockPartyBest', best); }
+    burstStars(cleared);
+    playSound('clear');
+  }
+}
+
+// ─── DRAW ─────────────────────────────────────────────────────────────────────
+function drawCell(ctx, x, y, color, emoji, size=CELL) {
+  const px = x * size, py = y * size;
+  // rounded rect
+  ctx.fillStyle = color;
+  roundRect(ctx, px+1, py+1, size-2, size-2, 6);
+  ctx.fill();
+  // shine
+  ctx.fillStyle = 'rgba(255,255,255,0.35)';
+  roundRect(ctx, px+3, py+3, size-6, (size-6)/2, 4);
+  ctx.fill();
+  // emoji
+  ctx.font = `${Math.floor(size*0.55)}px serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(emoji, px + size/2, py + size/2 + 1);
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.lineTo(x+w-r, y);
+  ctx.quadraticCurveTo(x+w, y, x+w, y+r);
+  ctx.lineTo(x+w, y+h-r);
+  ctx.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+  ctx.lineTo(x+r, y+h);
+  ctx.quadraticCurveTo(x, y+h, x, y+h-r);
+  ctx.lineTo(x, y+r);
+  ctx.quadraticCurveTo(x, y, x+r, y);
+  ctx.closePath();
+}
+
+function draw() {
+  // background grid
+  bCtx.fillStyle = 'rgba(20,20,50,0.85)';
+  bCtx.fillRect(0, 0, COLS*CELL, ROWS*CELL);
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++) {
+      bCtx.strokeStyle = 'rgba(255,255,255,0.04)';
+      bCtx.strokeRect(c*CELL, r*CELL, CELL, CELL);
+    }
+
+  // locked cells
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++)
+      if (board[r][c]) drawCell(bCtx, c, r, board[r][c].color, board[r][c].emoji);
+
+  // ghost
+  if (gameRunning) {
+    let ghost = {...current};
+    while (!collides(ghost, 0, 1)) ghost = {...ghost, y: ghost.y+1};
+    const shape = getShape(ghost);
+    for (let r = 0; r < 4; r++)
+      for (let c = 0; c < 4; c++)
+        if (shape[r][c]) {
+          const gx = (ghost.x+c)*CELL, gy = (ghost.y+r)*CELL;
+          bCtx.strokeStyle = current.type.color;
+          bCtx.lineWidth = 2;
+          roundRect(bCtx, gx+2, gy+2, CELL-4, CELL-4, 5);
+          bCtx.stroke();
+        }
+    bCtx.lineWidth = 1;
+
+    // current piece
+    const cShape = getShape(current);
+    for (let r = 0; r < 4; r++)
+      for (let c = 0; c < 4; c++)
+        if (cShape[r][c]) drawCell(bCtx, current.x+c, current.y+r, current.type.color, current.type.emoji);
+  }
+}
+
+function drawNext() {
+  nCtx.fillStyle = 'rgba(20,20,50,0.6)';
+  nCtx.fillRect(0, 0, 100, 100);
+  const shape = getShape(next);
+  const sz = 22;
+  const cols = shape[0].length, rows = shape.length;
+  const ox = Math.floor((100 - cols*sz)/2);
+  const oy = Math.floor((100 - rows*sz)/2);
+  for (let r = 0; r < rows; r++)
+    for (let c = 0; c < cols; c++)
+      if (shape[r][c]) drawCell(nCtx, 0, 0, next.type.color, next.type.emoji, sz);
+  // re-draw with offset
+  nCtx.fillStyle = 'rgba(20,20,50,0.6)';
+  nCtx.fillRect(0, 0, 100, 100);
+  for (let r = 0; r < rows; r++)
+    for (let c = 0; c < cols; c++)
+      if (shape[r][c]) {
+        drawCell(nCtx, 0, 0, next.type.color, next.type.emoji, sz);
+        // manual offset version
+        const px = ox + c*sz, py = oy + r*sz;
+        nCtx.fillStyle = next.type.color;
+        roundRect(nCtx, px+1, py+1, sz-2, sz-2, 5);
+        nCtx.fill();
+        nCtx.fillStyle = 'rgba(255,255,255,0.35)';
+        roundRect(nCtx, px+3, py+3, sz-6, (sz-6)/2, 4);
+        nCtx.fill();
+        nCtx.font = `${Math.floor(sz*0.55)}px serif`;
+        nCtx.textAlign = 'center';
+        nCtx.textBaseline = 'middle';
+        nCtx.fillText(next.type.emoji, px+sz/2, py+sz/2+1);
+      }
+}
+
+// ─── GAME LOOP ────────────────────────────────────────────────────────────────
+function tick() {
+  if (!gameRunning) return;
+  if (!collides(current, 0, 1)) {
+    current.y++;
+  } else {
+    lock();
+    playSound('land');
+  }
+  draw();
+}
+
+function startGame() {
+  board = emptyBoard();
+  score = 0;
+  scoreEl.textContent = '0';
+  current = randPiece();
+  next = randPiece();
+  gameRunning = true;
+  overlay.style.display = 'none';
+  clearInterval(tickTimer);
+  tickTimer = setInterval(tick, TICK_MS);
+  drawNext();
+  draw();
+}
+
+function endGame() {
+  gameRunning = false;
+  clearInterval(tickTimer);
+  if (score > best) { best = score; localStorage.setItem('blockPartyBest', best); }
+  overlayBox.innerHTML = `
+    <h2>🎉 Game Over!</h2>
+    <p>You scored:</p>
+    <span class="big-score">⭐ ${score}</span>
+    <button id="overlay-btn">🔄 Play Again!</button>
+  `;
+  overlay.style.display = 'flex';
+  document.getElementById('overlay-btn').addEventListener('click', startGame);
+  bestEl.textContent = best;
+  playSound('over');
+}
+
+// ─── CONTROLS ─────────────────────────────────────────────────────────────────
+function moveLeft()   { if (gameRunning && !collides(current,-1,0)) { current.x--; draw(); } }
+function moveRight()  { if (gameRunning && !collides(current, 1,0)) { current.x++; draw(); } }
+function moveDown()   { if (gameRunning) { if (!collides(current,0,1)) { current.y++; } else { lock(); playSound('land'); } draw(); } }
+function rotate()     {
+  if (!gameRunning) return;
+  const nr = (current.rot + 1) % current.type.rotations.length;
+  if (!collides(current, 0, 0, nr)) { current.rot = nr; playSound('rotate'); draw(); }
+  else if (!collides(current, 1, 0, nr)) { current.x++; current.rot = nr; playSound('rotate'); draw(); }
+  else if (!collides(current,-1, 0, nr)) { current.x--; current.rot = nr; playSound('rotate'); draw(); }
+}
+
+document.getElementById('btn-left').addEventListener('click', moveLeft);
+document.getElementById('btn-right').addEventListener('click', moveRight);
+document.getElementById('btn-down').addEventListener('click', moveDown);
+document.getElementById('btn-rotate').addEventListener('click', rotate);
+document.getElementById('btn-start').addEventListener('click', startGame);
+document.getElementById('overlay-btn').addEventListener('click', startGame);
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft')  { e.preventDefault(); moveLeft(); }
+  if (e.key === 'ArrowRight') { e.preventDefault(); moveRight(); }
+  if (e.key === 'ArrowDown')  { e.preventDefault(); moveDown(); }
+  if (e.key === 'ArrowUp' || e.key === ' ') { e.preventDefault(); rotate(); }
+  if (e.key === 'Enter') startGame();
+});
+
+// Swipe support for touch screens
+let touchX = null, touchY = null;
+boardCanvas.addEventListener('touchstart', e => {
+  touchX = e.touches[0].clientX;
+  touchY = e.touches[0].clientY;
+}, {passive: true});
+boardCanvas.addEventListener('touchend', e => {
+  if (touchX === null) return;
+  const dx = e.changedTouches[0].clientX - touchX;
+  const dy = e.changedTouches[0].clientY - touchY;
+  if (Math.abs(dx) > Math.abs(dy)) {
+    if (dx > 20) moveRight(); else if (dx < -20) moveLeft();
+  } else {
+    if (dy > 20) moveDown(); else if (dy < -20) rotate();
+  }
+  touchX = null; touchY = null;
+}, {passive: true});
+
+// ─── SOUNDS (Web Audio) ───────────────────────────────────────────────────────
+let audioCtx;
+function getAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+function beep(freq, type, duration, gain=0.3) {
+  try {
+    const ctx = getAudio();
+    const osc = ctx.createOscillator();
+    const g   = ctx.createGain();
+    osc.connect(g); g.connect(ctx.destination);
+    osc.type = type; osc.frequency.value = freq;
+    g.gain.setValueAtTime(gain, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+    osc.start(); osc.stop(ctx.currentTime + duration);
+  } catch(_) {}
+}
+function playSound(type) {
+  if (type === 'rotate') beep(300, 'sine', 0.08, 0.15);
+  if (type === 'land')   beep(180, 'square', 0.12, 0.2);
+  if (type === 'clear') { beep(440,'sine',0.1); setTimeout(()=>beep(550,'sine',0.1),80); setTimeout(()=>beep(660,'sine',0.15),160); }
+  if (type === 'over')  { beep(300,'sawtooth',0.15,0.3); setTimeout(()=>beep(200,'sawtooth',0.2,0.3),200); }
+}
+
+// ─── STAR BURST EFFECT ────────────────────────────────────────────────────────
+function burstStars(count) {
+  const emojis = ['⭐','🌟','✨','🎉','🎊','💥','🌈'];
+  for (let i = 0; i < count * 5; i++) {
+    const el = document.createElement('span');
+    el.className = 'star-burst';
+    el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    el.style.left = (20 + Math.random() * 60) + 'vw';
+    el.style.top  = (20 + Math.random() * 60) + 'vh';
+    el.style.setProperty('--tx', (Math.random()*200-100)+'px');
+    el.style.setProperty('--ty', (Math.random()*200-100)+'px');
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1000);
+  }
+}
+
+// initial render
+draw();
+</script>
+</body>
+</html>
